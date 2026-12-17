@@ -20,12 +20,22 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Extract Android project
+        run: |
+          unzip -o Tydee-Android.zip -d android-project
+
+      - name: Check project files
+        run: |
+          ls -la android-project
+          ls -la android-project/app
+
       - name: Build Tydee APK
-        run: gradle assembleDebug --stacktrace
+        working-directory: android-project
+        run: gradle :app:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Tydee-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: android-project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
