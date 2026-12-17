@@ -1,0 +1,56 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tydee • Room reset</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:18px 20px 40px;max-width:510px;background:#fcf8ee;color:#193e35;font:17px/1.45 system-ui}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font:bold 29px Georgia;margin-bottom:22px}b,small{font:bold 12px system-ui;letter-spacing:1.3px;text-transform:uppercase}b{background:#ffe6a9;padding:10px 14px;border-radius:30px}h1{font:normal 37px/1.07 Georgia;letter-spacing:-1px;margin:12px 0}p{margin:12px 0 20px}button,select{font:600 16px system-ui;color:inherit;border:0;background:#e2ecdf;border-radius:18px;padding:15px 12px;cursor:pointer;margin:5px 0;flex:1}button:active{transform:scale(.97)}.primary{background:#185544;color:white;width:100%;padding:18px}.link{background:transparent;text-decoration:underline;font-size:14px}svg,canvas{width:100%;display:block;border-radius:26px;margin:12px 0 20px}canvas{max-height:36vh;object-fit:contain;background:#e6eddf;cursor:crosshair}article{background:white;border-radius:24px;padding:20px;margin:15px 0}i{background:#e5dfd0;flex:1;height:7px;border-radius:8px}footer{font-size:13px;text-align:center;margin-top:20px}#note{color:#903e21}summary{cursor:pointer}select{max-width:100%}
+</style>
+<header><span style="color:#cd674c">✿ <span style="color:#193e35">Tydee</span></span><b id=score></b></header>
+<main></main><div id=note role=status></div>
+<input hidden type=file accept="image/*" capture=environment id=cam><input hidden type=file accept="image/*" id=pick>
+<footer><button class=link id=voice onclick="toggle()">Tydee’s voice on</button><button class=link onclick="say(line)">▶ Hear again</button><div>Tydee · AI-generated voice · Photos stay on this device</div></footer>
+<script>
+const $=id=>document.getElementById(id), main=document.querySelector('main'),native=window.Porch
+let s={},xp=0,on=true,line='',img,playing,serial=0
+try{xp=+localStorage.points||0;s=JSON.parse(localStorage.round||'{}');on=localStorage.sound!='no'}catch{}
+const art=`<svg viewBox="0 0 360 192" aria-label="A sunny reading nook" role="img">
+<path fill="#f5d8bd" d="M0 0H360V192H0z"/><rect x="171" y="-27" width="149" height="151" rx="67" fill="#fff4d4"/><circle cx="274" cy="52" r="24" fill="#efac49"/><path fill="#a8c2a1" d="M171 88Q200 46 246 88T320 73V109H171Z"/><path stroke="#fcf8ed" stroke-width="7" d="M245 0V112M171 69H320"/><path fill="#d6a380" d="M0 144H360V192H0z"/><ellipse cx="184" cy="165" rx="138" ry="19" fill="#ffe7b1"/><rect x="83" y="48" width="104" height="104" rx="36" fill="#347666"/><rect x="100" y="79" width="52" height="46" rx="11" transform="rotate(-12 126 102)" fill="#ffc564"/><path stroke="#593f34" stroke-width="8" d="M90 144L86 164M182 144L187 164"/><path d="M80 110V137H190V110" stroke="#549383" stroke-width="32" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path fill="#245948" d="M269 133Q199 103 217 81Q248 75 269 133Q236 37 269 41Q290 50 269 132Q297 60 318 82Q332 104 269 133"/><path fill="#cc6143" d="M242 121H298L290 162H250Z"/><path fill="#fff" d="M49 29l4 14 12 4-12 4-4 14-4-14-12-4 12-4z"/></svg>`
+function save(){try{localStorage.points=xp;localStorage.sound=on?'yes':'no';localStorage.round=JSON.stringify(s)}catch{$('note').textContent='Storage unavailable. Keep this window open.'}}
+function stop(){serial++;if(playing)playing.pause();if(native)native.hush();else window.speechSynthesis?.cancel()}
+function say(t){stop();if(!on)return;let n=serial
+function fallback(){if(n!==serial)return;if(native)return native.talk(t)
+if(!window.speechSynthesis){$('note').textContent='Speech unavailable in this browser.';return}
+let u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.88;u.onerror=e=>{if(serial===n)$('note').textContent='Check your speech settings and tap Hear again.'};speechSynthesis.speak(u)}
+if(native&&native.hasAudio(t)){playing=new Audio('voice/'+native.track(t)+'.wav');playing.play().catch(fallback)}else fallback()}
+function toggle(){on=!on;save();label();say(line)}
+function label(){$('voice').textContent=on?'Tydee’s voice on':'Tydee’s voice off';$('score').textContent='✦ '+xp+' XP'}
+const intro="Hi, I’m Tydee, your cleaning coach. Let’s start small. Take a picture of one spot you’d like to use again."
+const tasks=[
+['Start with trash','Grab a bag. Look for one empty wrapper or scrap you’re sure is trash. Drop it straight in. Everything else can wait.'],
+['One easy trip','Find one thing that belongs somewhere else. Take it straight home, then come right back.'],
+['Ready to give away?','Look for something useful you already know you’re ready to let go of. Put it straight in a donation bag. If you hesitate, just skip this one.'],
+['Find its home','Pick one thing you’re unsure about. Where would you look for it first? Take it there now. If nowhere comes to mind, would you remember you owned it? If not, consider donating it.'],
+['Give it room','Check that spot. Does everything fit comfortably? Keep your favorites in easy reach. If it’s crowded, choose one less useful item you’re ready to let go of.'],
+['A little breathing room','Take a moment to look at your spot. You showed up today, and that counts. You can stop right here.']]
+function home(){stop();s={};img=null;save();label();line=intro;main.innerHTML=art+'<small>Room reset · Five steps</small><h1>Make a little room.</h1><p>'+intro+'</p><button class=primary onclick="camera()">Take a room photo</button><div class=row><button onclick="gallery()">Choose photo</button><button onclick="start()">No photo</button></div><article>✿ &nbsp; Garden level '+(1+Math.floor(xp/50))+'<br><progress style="width:100%;accent-color:#347666" max=50 value="'+xp%50+'"></progress><br><small>'+(50-xp%50)+' XP to next garden level</small></article>'}
+function camera(){if(native)native.photo(true);else $('cam').click()}
+function gallery(){if(native)native.photo(false);else $('pick').click()}
+for(let el of [$('cam'),$('pick')])el.onchange=()=>{let f=el.files[0];if(f){let r=new FileReader;r.onload=()=>start(r.result);r.readAsDataURL(f);el.value=''}}
+function start(url){s={i:0,earned:0,done:[],zone:4};if(!url)return render(true)
+img=new Image;img.onerror=()=>{$('note').textContent='Try a JPEG photo.'};img.onload=()=>{let c=document.createElement('canvas'),k=Math.min(1,900/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;let g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);s.url=c.toDataURL('image/jpeg',.76)
+let d=g.getImageData(0,0,c.width,c.height).data,a=Array(9).fill(0)
+for(let y=0;y<c.height;y+=2)for(let x=1;x<c.width;x+=2){let j=(y*c.width+x)*4;a[Math.floor(y*3/c.height)*3+Math.floor(x*3/c.width)]+=Math.min(50,Math.abs(d[j]-d[j-4]))}
+s.zone=a.indexOf(Math.max(...a));s.setup=true;render(false)};img.src=url}
+function draw(){let c=$('area');if(!c||!img)return;c.width=img.width;c.height=img.height;let g=c.getContext('2d'),w=c.width/3,h=c.height/3;g.drawImage(img,0,0)
+for(let j=0;j<9;j++){let x=j%3*w,y=Math.floor(j/3)*h;if(j===s.zone){g.strokeStyle='#ffda76';g.lineWidth=w*.022;g.strokeRect(x+2,y+2,w-4,h-4)}else{g.fillStyle='#10282085';g.fillRect(x,y,w,h)}}
+c.onclick=e=>{let r=c.getBoundingClientRect(),k=Math.min(r.width/c.width,r.height/c.height),x=(e.clientX-r.left-r.width/2)/k/c.width+.5,y=(e.clientY-r.top-r.height/2)/k/c.height+.5;if(x>=0&&x<1&&y>=0&&y<1){s.zone=Math.floor(x*3)+3*Math.floor(y*3);save();draw()}}}
+const trips=['','Take one cup or dish straight to the sink. Then come on back.','Carry one piece of dirty laundry to the hamper. Just one is plenty.','Take one toy back to its bin. You’re doing just fine.','Return one book to its shelf. Leave the rest for later.']
+function begin(){s.trip=$('trip').selectedIndex;s.setup=false;render(true)}
+function advance(ok){if(s.i>=5)return;if(ok){xp+=10;s.earned+=10}s.done.push(ok);s.i++;render(true)}
+function render(read){stop();save();label();let j=s.i,[title,t]=tasks[j];if(j===1&&s.trip)t=trips[s.trip]
+let pic=s.url?'<canvas id=area></canvas>':''
+if(s.setup){line='Tap a spot in your photo. We’ll work on just that little patch.';main.innerHTML='<h1>Pick your spot.</h1>'+pic+'<p>We highlighted a visually busy area. Tap anywhere to change it.</p><label>What do you see here?<br><select id=trip><option>Something else</option><option>Dishes</option><option>Laundry</option><option>Toys</option><option>Books</option></select></label><button class=primary onclick="begin()">Let’s get started</button><button class=link onclick="home()">Start over</button>'}
+else if(j===5){line=t;main.innerHTML=art+'<small>Round complete · +'+s.earned+' XP</small><h1>'+title+'</h1><p>'+t+'</p><article>✿ Garden level '+(1+Math.floor(xp/50))+' · '+(50-xp%50)+' XP to next garden level</article><button class=primary onclick="home()">Finish & clear photo</button>'+(s.url?'<button onclick="again()">Choose another spot</button>':'')}
+else{line=(s.done[j-1]?'Nicely done. ':'')+t;main.innerHTML='<div class=row><small>Step '+(j+1)+' of 5</small><button class=link style="flex:none" onclick="pauseRound()">Pause</button></div><div class=row>'+Array.from({length:5},(_,i)=>'<i style="background:'+(i===j?'#dfa24b':i<j?s.done[i]?'#347666':'#aeafa7':'#e5dfd0')+'"></i>').join('')+'</div>'+pic+'<article><small>'+(s.done[j-1]?'Nicely done · +10 XP':'One thing at a time')+'</small><h1>'+title+'</h1><p>'+t+'</p></article><button class=primary onclick="advance(true)">Done &nbsp; +10 XP</button><div class=row><button onclick="say(line)">▶ Replay</button><button onclick="advance(false)">Skip this</button></div>'}
+draw();if(read)say(line)}
+function again(){s={url:s.url,i:0,setup:true,zone:(s.zone+1)%9,done:[],earned:0};render(false)}
+function pauseRound(){stop();line='Take your time. We’ll pick up right here.';main.innerHTML=art+'<h1>Take a breather.</h1><p>'+line+'</p><button class=primary onclick="render(true)">Resume step '+(s.i+1)+'</button><button class=link onclick="home()">End round & clear photo</button>'}
+label();if(s.url){img=new Image;img.onload=()=>render(false);img.src=s.url}else if(s.done)render(false);else home()
+</script></html>
